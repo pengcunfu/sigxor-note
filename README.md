@@ -36,7 +36,7 @@
 ### 云端备份（可选，自托管服务端）
 
 - **自带服务端**：`SigNote.Server/` 使用 ASP.NET Core + SQLite 开发，账号注册 / 登录（PBKDF2 密码哈希、Bearer 令牌），文件内容按 SHA-256 去重存储
-- **管理后台**：服务端内置 `/admin` 管理页面，仅管理员可登录，可查看用户、备份空间、文件数与存储占用，新建用户、禁用 / 启用、重置密码、设置管理员、删除用户或空间，并实时开关注册；管理员账号由 `.env` 中的 `SIGNOTE_SERVER_ADMIN_USER` / `SIGNOTE_SERVER_ADMIN_PASSWORD` 预设（启动时自动创建或提升，密码同步为配置值），不再把首个注册账号自动设为管理员
+- **管理后台**：独立 Vue 3 管理前端（`admin-ui/`，前后端分离，部署到 Nginx），`SigNote.Server` 只提供 `/api/*` JSON 接口；仅管理员可登录，可查看用户、备份空间、文件数与存储占用，新建用户、禁用 / 启用、重置密码、设置管理员、删除用户或空间，并实时开关注册；管理员账号由 `.env` 中的 `SIGNOTE_SERVER_ADMIN_USER` / `SIGNOTE_SERVER_ADMIN_PASSWORD` 预设（启动时自动创建或提升，密码同步为配置值），不再把首个注册账号自动设为管理员
 - **一键云端备份**：服务器地址在 `.env` 中配置（`SIGNOTE_SYNC_SERVER_URL`，未设置时回退 `SIGNOTE_SERVER_URL`，均未设置时默认在线版服务 `https://notes.sigxor.cn`），客户端启动时自动读取；标题栏账号入口或状态栏可打开独立的登录 / 注册界面，登录后在「账号 → 个人信息」查看账号、备份空间与上次备份结果并退出登录；客户端在「设置 → 云端备份」中登录，点击「备份当前文件夹」即可自动创建并绑定备份空间；多台设备绑定同一空间即可互相同步工作区内的笔记与附件（忽略隐藏 / 忽略目录与超过 8 MB 的文件）
 - **增量同步**：客户端按文件哈希对比，只上传变化的文件；服务端按空间版本号记录变更，客户端凭游标拉取新增 / 修改 / 删除
 - **冲突保护**：同一文件在多台设备都被修改时，保留服务端版本，本地版本另存为「文件名 (冲突副本 时间).md」并在下一轮同步上传，不丢数据
@@ -115,9 +115,30 @@ chmod +x /opt/signote/SigNote.Server
 | `SIGNOTE_SERVER_ALLOW_REGISTRATION` | 是否开放注册（`0` / `false` 关闭；开启时仍可在管理后台实时开关） | 开启 |
 | `SIGNOTE_SERVER_TOKEN_DAYS` | 登录令牌有效天数 | `30` |
 | `SIGNOTE_SERVER_ADMIN_USER` / `SIGNOTE_SERVER_ADMIN_PASSWORD` | 预设管理员账号：启动时自动创建或提升为管理员并同步密码（密码变化会吊销该账号已有令牌） | 无 |
+| `SIGNOTE_SERVER_CORS_ORIGINS` | 管理后台前端与接口分开部署时允许的跨域来源（逗号分隔，如 `https://admin.example.com`）；同域经 Nginx 反代 `/api/` 时留空 | 无 |
 | `SIGNOTE_SERVER_ENV_FILE` | 指定 `.env` 文件路径 | 自动查找 `.env` |
 
-部署后浏览器访问 `http://<服务器地址>:5180/admin` 进入管理后台，使用 `.env` 中预设的管理员账号登录（管理后台只允许管理员账号登录），即可管理多用户。注册的普通账号默认不是管理员，可在后台创建或提升；客户端在「设置 → 云端备份」中填写服务器地址、用户名与密码，登录后点击「备份当前文件夹」即可把文件夹备份到云端。对外部署时建议放在 HTTPS 反向代理之后。
+### 管理后台（Vue + Nginx）
+
+管理后台是独立的 Vue 3 单页应用（`admin-ui/`），与 `SigNote.Server` 前后端分离：后端只提供 `/api/*` JSON 接口（不再内嵌 HTML 页面），前端构建为静态文件部署到 Nginx。
+
+```bash
+make admin-webui                              # 构建管理后台 -> admin-ui/dist/
+make admin-dev                                # 本地开发：Vite dev server（:47322，/api 代理到 :5180）
+cd admin-ui && npm run build                  # 等价于 make admin-webui
+```
+
+把 `admin-ui/dist/` 上传到服务器，例如：
+
+```bash
+rsync -av --delete admin-ui/dist/ user@server:/var/www/signote-admin/
+scp deploy/nginx/signote-admin.conf user@server:/etc/nginx/conf.d/signote-admin.conf
+ssh user@server 'sudo nginx -t && sudo systemctl reload nginx'
+```
+
+Nginx 配置示例见 `deploy/nginx/signote-admin.conf`（独立域名根路径）与 `deploy/nginx/signote-admin-subpath.conf`（沿用 `https://<域名>/admin/` 子路径）；两者都会把 `/api/` 反代到 `http://127.0.0.1:5180`，后端保持纯接口、同域部署无需 CORS。若前端与接口部署在不同域名，构建前在 `admin-ui/.env.local` 设置 `VITE_API_BASE=https://<后端地址>`，并在服务端 `.env` 配置 `SIGNOTE_SERVER_CORS_ORIGINS=https://<前端地址>`。
+
+部署后浏览器访问 Nginx 配置的地址（如 `https://notes.example.com/` 或 `https://notes.example.com/admin/`），使用 `.env` 中预设的管理员账号登录（管理后台只允许管理员账号登录），即可管理多用户。注册的普通账号默认不是管理员，可在后台创建或提升；客户端在「设置 → 云端备份」中填写服务器地址、用户名与密码，登录后点击「备份当前文件夹」即可把文件夹备份到云端。对外部署时建议放在 HTTPS 反向代理之后。
 
 ## 开发
 
@@ -125,6 +146,8 @@ chmod +x /opt/signote/SigNote.Server
 
 ```bash
 make webui        # 构建 Vue 单页（webui/dist）
+make admin-webui  # 构建 Vue 管理后台（admin-ui/dist，部署到 Nginx）
+make admin-dev    # 启动管理后台 Vite dev server（/api 代理到本地服务端）
 make build        # 构建前端与整个解决方案（Release）
 make run          # 构建前端并以 Debug 启动宿主
 make server       # 启动同步服务端（SigNote.Server）

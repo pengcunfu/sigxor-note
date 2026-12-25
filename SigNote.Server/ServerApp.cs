@@ -1,4 +1,3 @@
-using System.Text;
 using SigNote.Server.Admin;
 using SigNote.Server.Storage;
 using SigNote.Server.Sync;
@@ -13,6 +12,7 @@ public sealed class ServerOptions
     public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromDays(30);
     public string? AdminUsername { get; set; }
     public string? AdminPassword { get; set; }
+    public string[] CorsOrigins { get; set; } = [];
 
     public static ServerOptions FromEnvironment(string[] args)
     {
@@ -45,6 +45,13 @@ public sealed class ServerOptions
         options.AdminUsername = Environment.GetEnvironmentVariable("SIGNOTE_SERVER_ADMIN_USER");
         options.AdminPassword = Environment.GetEnvironmentVariable("SIGNOTE_SERVER_ADMIN_PASSWORD");
 
+        string? corsOrigins = Environment.GetEnvironmentVariable("SIGNOTE_SERVER_CORS_ORIGINS");
+        if (!string.IsNullOrWhiteSpace(corsOrigins))
+        {
+            options.CorsOrigins = corsOrigins
+                .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
         return options;
     }
 }
@@ -67,7 +74,16 @@ public static class ServerApp
         else if (!string.IsNullOrWhiteSpace(options.Url) && string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
             builder.WebHost.UseUrls(options.Url);
 
+        if (options.CorsOrigins.Length > 0)
+        {
+            builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
+                policy.WithOrigins(options.CorsOrigins).AllowAnyHeader().AllowAnyMethod()));
+        }
+
         WebApplication app = builder.Build();
+
+        if (options.CorsOrigins.Length > 0)
+            app.UseCors();
 
         bool ownsStore = store is null;
         ServerStore db = store ?? new ServerStore(options.DataDirectory);
@@ -86,10 +102,7 @@ public static class ServerApp
 
         bool RegistrationAllowed() => options.AllowRegistration && db.GetBoolSetting("allowRegistration", true);
 
-        // 相对跳转：部署在反向代理子路径（如 /signote/）下时仍指向 {prefix}/admin
-        app.MapGet("/", () => Results.Redirect("admin"));
-        app.MapGet("/admin", () => Results.Text(AdminPage.Html, "text/html", Encoding.UTF8));
-
+        // 服务端只提供 JSON 接口；管理后台前端（admin-ui）独立部署到 nginx
         app.MapGet("/api/health", () => Results.Json(new
         {
             ok = true,

@@ -47,16 +47,22 @@ BUMP_ARGS ?=
 VITE_PORT ?= 47321
 DEV_URL   := http://localhost:$(VITE_PORT)
 
+# Admin UI Vite dev server (mirrors admin-ui/vite.config.ts server.port)
+ADMIN_PORT ?= 47322
+ADMIN_URL  := http://localhost:$(ADMIN_PORT)
+
 # ============================================================
 .DEFAULT_GOAL := help
 
-.PHONY: help build run server test publish publish-server package bump-version verify release clean webui
+.PHONY: help build run server test publish publish-server package bump-version verify release clean webui admin-webui admin-dev
 
 help:
 	@echo "SigNote - available commands"
 	@echo "$(if $(VER),  current version: $(VER),[warn] VERSION file missing)"
 	@echo ""
 	@echo "  make webui        Build the Vue single-page shell (webui/dist)"
+	@echo "  make admin-webui  Build the Vue admin UI (admin-ui/dist, deploy to nginx)"
+	@echo "  make admin-dev    Run the admin UI Vite dev server (proxies /api to SigNote.Server)"
 	@echo "  make build        Build webui then the solution ($(CONFIG))"
 	@echo "  make run          Start Vite dev server (npm run dev) and run the WPF host (Debug, dev mode)"
 	@echo "  make server       Run the sync server (SigNote.Server, default http://localhost:5180)"
@@ -78,6 +84,12 @@ help:
 
 webui:
 	@cd webui && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npm run build
+
+admin-webui:
+	@cd admin-ui && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npm run build
+
+admin-dev:
+	@cd admin-ui && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npm run dev -- --port $(ADMIN_PORT) --strictPort
 
 build: webui
 	@dotnet build SigNote.slnx -c $(CONFIG) --nologo
@@ -140,5 +152,5 @@ clean:
 	@rm -rf SigNote/bin SigNote/obj SigNote.Core/bin SigNote.Core/obj \
 		SigNote.Server/bin SigNote.Server/obj SigNote.Tests/bin SigNote.Tests/obj \
 		bin obj "$(PUBLISH_DIR)" server-data \
-		SigNote-*.zip webui/dist
+		SigNote-*.zip webui/dist admin-ui/dist
 	@echo "[ok] cleaned build output"

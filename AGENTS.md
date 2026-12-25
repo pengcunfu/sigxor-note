@@ -11,6 +11,7 @@
 - `SigNote.Server/`：同步服务端，ASP.NET Core Minimal API + SQLite（`Microsoft.Data.Sqlite`），`Storage/ServerStore.cs` 负责账号、令牌、空间与同步逻辑，`Sync/` 放协议模型与路径校验
 - `SigNote.Tests/`：xunit，引用 Core 与 Server；路径越界、名称校验、编码、EOL、保存冲突、搜索、设置归一化、同步协议与服务端等都有测试
 - `webui/`：Vue 3 + Vite + TS + Pinia。`src/bridge/` 为 RPC 契约与传输；`src/editor/` 为编辑器内核（`milkdown.ts` 所见即所得、`source.ts` CodeMirror 6 源码模式、`controller.ts` 统一接口、`highlight.ts` 代码块高亮、`image.ts` 图片地址解析）；`src/stores/` 为 app / workspace / tabs / ui 状态；`src/components/` 为界面组件
+- `admin-ui/`：管理后台前端，独立的 Vue 3 + Vite + TS 单页应用，前后端分离；构建产物 `admin-ui/dist/` 部署到 Nginx，`deploy/nginx/` 提供根路径与 `/admin/` 子路径配置示例
 - `scripts/`：`publish` / `package-release` / `upgrade` / `bump-version` / `installer.nsi` / `verify-version` / `generate-icon.py`
 
 ## 硬性约定
@@ -31,12 +32,15 @@
 11. 发版走 GitHub Releases：推送 `v*.*.*` 标签触发 `.github/workflows/release.yml`（校验 `VERSION` / csproj / `CHANGELOG.md`、构建 webui、跑测试、打包并 `gh release create`）。先提交版本与变更记录，再 `make release`。
 12. 自动更新链路必须保持闭环：`scripts/package-release.ps1` 生成独立 exe、`.exe.sha256` 与 `latest.json`，`release.yml` 校验并上传 `latest.json`；客户端 `UpdateService` 从 `releases/latest/download/latest.json` 读取清单、校验 SHA256 后交给 `SigNote/Infrastructure/Updater.cs` 替换 exe 并看门狗回滚。`WebShellWindow` 启动成功后必须调用 `Updater.MarkReady()` 写 `.update_ok`，否则更新会被回滚。本地联调可用 `SIGNOTE_UPDATE_MANIFEST` 覆盖清单地址。
 13. AI 助手为自研 Agent，不依赖外部 `claude` 命令：配置在本地 `ai.json`（`SIGNOTE_AI_API_KEY` / `SIGNOTE_AI_BASE_URL` / `SIGNOTE_AI_MODEL` 环境变量优先），对话历史按工作区存于 `AppData/ai-chats`；模型客户端走 OpenAI 兼容 `/chat/completions`（支持流式输出与 `tool_calls`）。Agent 工具只能操作当前工作区：路径必须过 `WorkspaceFileService.ResolvePath`，写笔记走 `DocumentService.Save`（保留编码 / 换行），删除走系统回收站；新增工具时同步更新 `AiToolExecutor` 的定义与实现，并补充 `AiTests` 的越界校验测试。
+14. 管理后台前后端分离：`SigNote.Server` 只提供 `/api/*` JSON 接口，不再内嵌管理页面；管理界面在 `admin-ui/`，部署到 Nginx。`/api/admin/*` 字段改动需同步 `admin-ui/src/types.ts` 与 `SigNote.Server/Admin/AdminModels.cs` / `ServerApp.cs`。
 
 ## 常用命令
 
 ```bash
 make run         # 日常开发：启动 Vite dev server（npm run dev）+ Debug 启动宿主（开发模式，带 DEV 标记）
 make server      # 启动同步服务端（默认 http://localhost:5180，数据目录 ./server-data）
+make admin-webui # 构建管理后台前端 -> admin-ui/dist（部署到 Nginx）
+make admin-dev   # 启动管理后台 Vite dev server（:47322，/api 代理到本地 SigNote.Server）
 make publish-server # 发布 Linux 单文件服务端 -> publish/server/<rid>/SigNote.Server（框架依赖，默认约 1.8 MB；ARGS="-SelfContained" 可内置运行时）
 make test        # 单元测试（Release）
 make verify      # 版本一致性校验
@@ -47,4 +51,4 @@ make release     # verify 后打 v<VER> 标签并推送，触发 GitHub Actions 
 
 调试环境变量：`SIGNOTE_DATA_DIR`（数据目录）、`SIGNOTE_WEBUI_URL`（Vite dev server）、`SIGNOTE_WEBUI_DEVTOOLS=1`（DevTools）、`SIGNOTE_WEBVIEW2_USER_DATA_FOLDER`（WebView2 用户数据目录）、`SIGNOTE_AI_API_KEY` / `SIGNOTE_AI_BASE_URL` / `SIGNOTE_AI_MODEL`（覆盖 AI 助手模型配置，联调排障用）。
 
-服务端环境变量：`SIGNOTE_SERVER_DATA`（数据目录，默认 `./server-data`）、`SIGNOTE_SERVER_URL`（监听地址，默认 `http://localhost:5180`）、`SIGNOTE_SERVER_ALLOW_REGISTRATION`（`0` 关闭注册）、`SIGNOTE_SERVER_TOKEN_DAYS`（令牌有效天数，默认 30）。
+服务端环境变量：`SIGNOTE_SERVER_DATA`（数据目录，默认 `./server-data`）、`SIGNOTE_SERVER_URL`（监听地址，默认 `http://localhost:5180`）、`SIGNOTE_SERVER_ALLOW_REGISTRATION`（`0` 关闭注册）、`SIGNOTE_SERVER_TOKEN_DAYS`（令牌有效天数，默认 30）、`SIGNOTE_SERVER_CORS_ORIGINS`（管理后台跨域来源，逗号分隔，同域 Nginx 反代时留空）。

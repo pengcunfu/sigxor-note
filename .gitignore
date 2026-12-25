@@ -8,11 +8,15 @@ server-data/
 # Frontend
 webui/node_modules/
 webui/dist/
+admin-ui/node_modules/
+admin-ui/dist/
 
 # User / runtime data
 *.user
 *.suo
 .env
+.env.local
+.env.*.local
 
 # Logs & temp
 *.log

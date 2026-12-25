@@ -2,6 +2,16 @@
 
 本文件记录 SigNote 的用户可见变更。格式参考 Keep a Changelog；版本号与根目录 `VERSION`、`SigNote/SigNote.csproj` 保持一致（`make verify` 校验）。每次程序更新都必须在此记录本次实际变更。
 
+## [Unreleased]
+
+### 新增
+
+- **管理后台部署与开发命令**：新增 `make admin-webui`（构建管理后台静态文件到 `admin-ui/dist/`）与 `make admin-dev`（本地 Vite 开发服务，`/api` 代理到 `SigNote.Server`），并提供 `deploy/nginx/signote-admin.conf`（独立域名根路径）与 `signote-admin-subpath.conf`（沿用 `/admin/` 子路径）两套 Nginx 配置示例
+
+### 变更
+
+- **管理后台前后端分离**：管理界面改为独立的 Vue 3 + Vite + TS 单页应用 `admin-ui/`，构建后部署到 Nginx；`SigNote.Server` 移除内嵌的 `admin.html` 以及 `/admin`、`/` 页面路由，改为纯 JSON 接口（访问这些路径返回 404），并新增 `SIGNOTE_SERVER_CORS_ORIGINS` 支持前后端跨域部署；管理后台原有功能（总览统计、用户管理、空间与文件查看、删除空间、注册开关）保持不变
+
 ## [0.4.0] - 2026-12-25
 
 ### 新增

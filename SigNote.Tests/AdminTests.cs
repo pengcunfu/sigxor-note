@@ -360,17 +360,45 @@ public class AdminApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AdminPage_IsServed()
+    public async Task Server_ServesApiOnly_WithoutEmbeddedAdminPage()
     {
-        HttpResponseMessage response = await _http.GetAsync("/admin");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("text/html", response.Content.Headers.ContentType?.ToString() ?? "");
-        string html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("SigNote 管理后台", html);
+        HttpResponseMessage admin = await _http.GetAsync("/admin");
+        Assert.Equal(HttpStatusCode.NotFound, admin.StatusCode);
 
         HttpResponseMessage root = await _http.GetAsync("/");
-        Assert.Equal(HttpStatusCode.OK, root.StatusCode);
-        Assert.Contains("SigNote 管理后台", await root.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, root.StatusCode);
+
+        HttpResponseMessage health = await _http.GetAsync("/api/health");
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+        Assert.Contains("application/json", health.Content.Headers.ContentType?.ToString() ?? "");
+    }
+
+    [Fact]
+    public async Task Server_Cors_AllowsConfiguredOrigins()
+    {
+        using TempWorkspace dir = new();
+        using ServerStore store = new(Path.Combine(dir.Root, "data"));
+        WebApplication app = ServerApp.Build([], store, "http://127.0.0.1:0", new ServerOptions
+        {
+            AdminUsername = "admin",
+            AdminPassword = "secret123",
+            CorsOrigins = ["https://admin.example.com"],
+        });
+        await app.StartAsync();
+        try
+        {
+            using HttpClient http = new() { BaseAddress = new Uri(app.Urls.First()) };
+            using HttpRequestMessage request = new(HttpMethod.Get, "/api/health");
+            request.Headers.Add("Origin", "https://admin.example.com");
+            HttpResponseMessage response = await http.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("https://admin.example.com", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        }
+        finally
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
     }
 
     [Fact]
