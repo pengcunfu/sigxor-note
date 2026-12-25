@@ -20,10 +20,10 @@ const emit = defineEmits<{
 
 <template>
   <div class="table-wrap">
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
-          <th>用户名</th>
+          <th>用户</th>
           <th>角色</th>
           <th>状态</th>
           <th>备份空间</th>
@@ -31,20 +31,29 @@ const emit = defineEmits<{
           <th>占用</th>
           <th>创建时间</th>
           <th>最近登录</th>
-          <th>操作</th>
+          <th class="col-actions">操作</th>
         </tr>
       </thead>
       <tbody>
         <tr v-if="loading && users.length === 0">
-          <td colspan="9" class="empty">加载中…</td>
+          <td colspan="9" class="empty-cell">加载中…</td>
         </tr>
         <tr v-else-if="users.length === 0">
-          <td colspan="9" class="empty">暂无用户</td>
+          <td colspan="9" class="empty-cell">暂无用户</td>
         </tr>
-        <tr v-for="user in users" :key="user.id">
+        <tr
+          v-for="user in users"
+          :key="user.id"
+          :class="{ 'row-selected': user.id === selectedUserId }"
+        >
           <td>
-            <strong>{{ user.username }}</strong>
-            <span v-if="user.id === currentUserId" class="badge neutral">当前</span>
+            <div class="table-user">
+              <div class="user-avatar soft small">{{ user.username.slice(0, 1).toUpperCase() }}</div>
+              <div class="table-user-name">
+                <strong>{{ user.username }}</strong>
+                <span v-if="user.id === currentUserId" class="badge neutral">当前</span>
+              </div>
+            </div>
           </td>
           <td>
             <span :class="['badge', user.isAdmin ? 'admin' : 'neutral']">
@@ -61,19 +70,19 @@ const emit = defineEmits<{
           <td class="nowrap">{{ formatBytes(user.storageBytes) }}</td>
           <td class="nowrap muted">{{ formatTime(user.createdAt) }}</td>
           <td class="nowrap muted">{{ formatTime(user.lastLoginAt) }}</td>
-          <td>
-            <div class="actions">
-              <button class="btn small" @click="emit('detail', user)">
+          <td class="col-actions">
+            <div class="table-actions">
+              <button class="btn small" type="button" @click="emit('detail', user)">
                 {{ user.id === selectedUserId ? '收起' : '查看' }}
               </button>
-              <button class="btn small" @click="emit('resetPassword', user)">重置密码</button>
-              <button class="btn small" @click="emit('toggleDisabled', user)">
+              <button class="btn small" type="button" @click="emit('resetPassword', user)">重置密码</button>
+              <button class="btn small" type="button" @click="emit('toggleDisabled', user)">
                 {{ user.disabled ? '启用' : '禁用' }}
               </button>
-              <button class="btn small" @click="emit('toggleAdmin', user)">
+              <button class="btn small" type="button" @click="emit('toggleAdmin', user)">
                 {{ user.isAdmin ? '取消管理员' : '设为管理员' }}
               </button>
-              <button class="btn small danger" @click="emit('remove', user)">删除</button>
+              <button class="btn small danger-ghost" type="button" @click="emit('remove', user)">删除</button>
             </div>
           </td>
         </tr>

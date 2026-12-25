@@ -64,3 +64,10 @@ export interface AdminSettings {
   allowRegistration: boolean
   registrationLocked: boolean
 }
+
+export interface HealthInfo {
+  ok: boolean
+  name: string
+  version: string
+  allowRegistration: boolean
+}
