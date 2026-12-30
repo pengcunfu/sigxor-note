@@ -3,18 +3,18 @@
 ## 总览
 
 ```
-┌────────────────────────────── SigNote.exe (WPF 薄宿主) ──────────────────────────────┐
+┌────────────────────────────── SigxorNote.exe (WPF 薄宿主) ──────────────────────────────┐
 │  WebShellWindow（无边框窗口）                                                        │
-│   ├─ WebView2 ──► https://signote.local/index.html（webui/dist 嵌入资源解压目录）    │
+│   ├─ WebView2 ──► https://sigxornote.local/index.html（webui/dist 嵌入资源解压目录）    │
 │   ├─ WebShellBridge：WebMessage JSON-RPC  { id, method, params } ↔ { id, result }    │
 │   ├─ WebResourceServer：https://files.local/get?workspaceId=&path=（本地图片）       │
-│   └─ CoreServices（SigNote.Core 进程内服务）                                         │
+│   └─ CoreServices（SigxorNote.Core 进程内服务）                                         │
 │        Workspaces / Documents / Search / FileWatcher / Settings / Session            │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - 宿主不包含业务逻辑，只负责窗口、WebView2、原生对话框（选文件夹 / 选文件）、文件监听事件转发。
-- 服务层全部为纯 .NET 类，可直接单元测试（`SigNote.Tests`）。
+- 服务层全部为纯 .NET 类，可直接单元测试（`SigxorNote.Tests`）。
 - 界面是单页 Vue 应用，通过 `src/bridge/rpc.ts` 调用宿主方法，通过 `rpc.on(...)` 接收事件。
 
 ## RPC 方法
@@ -76,14 +76,14 @@
 ## 同步
 
 ```
-SigNote.Core/Sync（SyncService / SyncClient / SyncScanner / SyncConfigStore）
+SigxorNote.Core/Sync（SyncService / SyncClient / SyncScanner / SyncConfigStore）
         │  HTTP JSON + Bearer 令牌
         ▼
-SigNote.Server（ASP.NET Core Minimal API + SQLite + blobs/ 内容寻址存储）
+SigxorNote.Server（ASP.NET Core Minimal API + SQLite + blobs/ 内容寻址存储）
 ```
 
 - **数据模型**：`users`（PBKDF2-SHA256 密码哈希，`is_admin` / `disabled` / `last_login_at`，注册账号一律为普通用户）、`tokens`（只存令牌 SHA-256，带过期时间，禁用或重置密码时吊销）、`spaces`（每个用户多个同步空间，`rev` 为空间版本号）、`files`（`space_id + path` 主键，记录 `hash / size / mtime_ms / rev / deleted` 墓碑）、`settings`（`allowRegistration` 等运行时设置）。文件内容按 SHA-256 内容寻址并按类型分开存储：文本（`.md` / `.txt` 等）同时写入 SQLite 的 `text_contents` 表与 `blobs/text/<前两位>/<hash>` 镜像目录（两份独立副本，读取时校验哈希并互相自愈），图片存 `blobs/images/`，其他附件存 `blobs/attachments/`；旧版混放在 `blobs/<前两位>/<hash>` 的内容在启动时按引用路径自动迁移到分类目录。删除用户 / 空间后回收未被引用的 blob 与文本副本。
-- **管理后台**：前后端分离。后端 `SigNote.Server` 只提供 JSON 接口，不再内嵌 HTML 页面（访问 `/` 与 `/admin` 返回 404）；管理界面是独立的 Vue 3 单页应用 `admin-ui/`（Vue + Vite + TS），构建产物 `admin-ui/dist/` 部署到 Nginx，由 Nginx 托管静态文件并把 `/api/` 反代到 `SigNote.Server`（配置示例见 `deploy/nginx/signote-admin.conf` 与 `signote-admin-subpath.conf`）。前端默认以同域相对路径请求 `/api`，跨域部署时用 `VITE_API_BASE` 指定后端地址、服务端用 `SIGNOTE_SERVER_CORS_ORIGINS` 放行来源。仅管理员可登录（`POST /api/admin/login` 对非管理员返回 403），登录后通过 `/api/admin/*` 管理多用户：总览统计（`overview`）、用户列表 / 搜索 / 创建 / 更新（禁用、管理员、重置密码）/ 删除、查看用户空间与空间文件、删除空间、注册开关（`settings`）。非管理员访问返回 403；不能禁用 / 删除自己，且至少保留一个可用管理员。管理员账号由 `.env` 预设（`DotEnv` 启动时加载 `.env`，真实环境变量优先）：`SIGNOTE_SERVER_ADMIN_USER` / `SIGNOTE_SERVER_ADMIN_PASSWORD` 会在启动时创建或提升管理员并同步密码。
+- **管理后台**：前后端分离。后端 `SigxorNote.Server` 只提供 JSON 接口，不再内嵌 HTML 页面（访问 `/` 与 `/admin` 返回 404）；管理界面是独立的 Vue 3 单页应用 `admin-ui/`（Vue + Vite + TS），构建产物 `admin-ui/dist/` 部署到 Nginx，由 Nginx 托管静态文件并把 `/api/` 反代到 `SigxorNote.Server`（配置示例见 `deploy/nginx/signote-admin.conf` 与 `signote-admin-subpath.conf`）。前端默认以同域相对路径请求 `/api`，跨域部署时用 `VITE_API_BASE` 指定后端地址、服务端用 `SIGXORNOTE_SERVER_CORS_ORIGINS` 放行来源。仅管理员可登录（`POST /api/admin/login` 对非管理员返回 403），登录后通过 `/api/admin/*` 管理多用户：总览统计（`overview`）、用户列表 / 搜索 / 创建 / 更新（禁用、管理员、重置密码）/ 删除、查看用户空间与空间文件、删除空间、注册开关（`settings`）。非管理员访问返回 403；不能禁用 / 删除自己，且至少保留一个可用管理员。管理员账号由 `.env` 预设（`DotEnv` 启动时加载 `.env`，真实环境变量优先）：`SIGXORNOTE_SERVER_ADMIN_USER` / `SIGXORNOTE_SERVER_ADMIN_PASSWORD` 会在启动时创建或提升管理员并同步密码。
 - **自动实时同步**：登录后或打开文件夹时若未绑定空间，`SyncService.EnsureAutoBackupAsync` 优先复用云端已有空间（同名空间、唯一空间，或本地为空时文件最多的空间，新设备登录即可自动拉取云端数据），云端没有任何空间时才新建；保存 / 新建 / 重命名 / 删除后约 0.8 秒防抖自动同步，同时后台每 5 秒轮询一次拉取云端变更（`AutoSync` 可在设置中关闭）。
 - **同步协议**：`POST /api/spaces/{id}/sync`，请求 `{ cursor, changes: [{ path, hash, mtimeMs, deleted, contentBase64? }] }`，响应 `{ cursor, files: [游标之后的全部变更（含内容）], conflicts, acceptedUploads, acceptedDeletes }`。
   - 服务端接受规则：新文件直接写入；服务端该文件的 `rev <= cursor`（客户端基于最新版本修改）时覆盖；`rev > cursor` 且内容不同视为并发修改，保留服务端版本并把服务端内容放进 `conflicts` 返回。
@@ -96,24 +96,24 @@ SigNote.Server（ASP.NET Core Minimal API + SQLite + blobs/ 内容寻址存储�
 ## 自动更新
 
 ```
-SigNote.Core/Updates/UpdateService
+SigxorNote.Core/Updates/UpdateService
   GET https://github.com/pengcunfu/sigxor-note/releases/latest/download/latest.json
-  → 比较版本 → 下载 SigNote-<ver>-win-x64.exe → SHA256 校验
-SigNote/Infrastructure/UpdateManager
-  → 启动 SigNote.exe --updater apply --newExe ... --pid ... --to <ver>
-SigNote/Infrastructure/Updater
-  → 等待主进程退出 → 备份 SigNote.exe.bak → 替换 exe → 启动新版 --updated-to <ver>
+  → 比较版本 → 下载 SigxorNote-<ver>-win-x64.exe → SHA256 校验
+SigxorNote/Infrastructure/UpdateManager
+  → 启动 SigxorNote.exe --updater apply --newExe ... --pid ... --to <ver>
+SigxorNote/Infrastructure/Updater
+  → 等待主进程退出 → 备份 SigxorNote.exe.bak → 替换 exe → 启动新版 --updated-to <ver>
   → 看门狗 30s 等新版写入 .update_ok（WebShellWindow 初始化成功后 MarkReady）
   → 失败 / 超时自动回滚 .bak 并重启旧版；成功时更新卸载注册表 DisplayVersion
 ```
 
-- 版本号单一来源：`SigNote/Infrastructure/VersionInfo.cs` 读取程序集 `FileVersion`（由 csproj 注入）。
-- 更新清单地址可用 `SIGNOTE_UPDATE_MANIFEST` 覆盖（本地联调）；默认走 `github.com/.../releases/latest/download/` 静态地址，不调用 GitHub API。
+- 版本号单一来源：`SigxorNote/Infrastructure/VersionInfo.cs` 读取程序集 `FileVersion`（由 csproj 注入）。
+- 更新清单地址可用 `SIGXORNOTE_UPDATE_MANIFEST` 覆盖（本地联调）；默认走 `github.com/.../releases/latest/download/` 静态地址，不调用 GitHub API。
 - 发布产物由 `scripts/package-release.ps1` 生成独立 exe、`.exe.sha256` 与 `latest.json`，`release.yml` 校验后一并上传到 GitHub Release。
 
 ## 数据目录
 
-`文档\FNSoftware\SigNote`（可用 `SIGNOTE_DATA_DIR` 覆盖）：
+`文档\FNSoftware\SigxorNote`（可用 `SIGXORNOTE_DATA_DIR` 覆盖；首次启动只读导入旧目录 `文档\FNSoftware\SigNote` 与 `文档\FNSoftware\SuiLanNote`，不修改、不删除旧目录）：
 
 - `settings.json`：主题、字号、行宽、侧边栏宽度、自动保存、默认模式
 - `workspaces.json`：当前工作区与最近打开的文件夹（最多 12 个）

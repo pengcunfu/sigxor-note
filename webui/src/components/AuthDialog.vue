@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
   const server = configuredServer.value
   const user = username.value.trim()
   if (!server) {
-    error.value = '未配置服务器地址，请在 .env 中设置 SIGNOTE_SYNC_SERVER_URL 后重启应用'
+    error.value = '未配置服务器地址，请在 .env 中设置 SIGXORNOTE_SYNC_SERVER_URL 后重启应用'
     return
   }
   if (!user) {
@@ -126,7 +126,7 @@ async function submit(): Promise<void> {
         <div class="auth-server">
           <span class="auth-server-label">服务器</span>
           <span class="auth-server-value ellipsis" :class="{ missing: !configuredServer }" :title="configuredServer">
-            {{ configuredServer || '未配置（请在 .env 中设置 SIGNOTE_SYNC_SERVER_URL）' }}
+            {{ configuredServer || '未配置（请在 .env 中设置 SIGXORNOTE_SYNC_SERVER_URL）' }}
           </span>
         </div>
         <label class="auth-field">

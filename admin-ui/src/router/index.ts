@@ -58,7 +58,7 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   const title = typeof to.meta.title === 'string' ? to.meta.title : ''
-  document.title = title ? `${title} · SigNote 管理后台` : 'SigNote 管理后台'
+  document.title = title ? `${title} · SigxorNote 管理后台` : 'SigxorNote 管理后台'
 })
 
 export default router

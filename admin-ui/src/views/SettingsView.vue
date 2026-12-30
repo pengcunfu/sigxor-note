@@ -13,7 +13,7 @@ const saving = ref(false)
 const error = ref('')
 
 const version = computed(() => health.value?.version ?? '')
-const serverName = computed(() => health.value?.name ?? 'SigNote Server')
+const serverName = computed(() => health.value?.name ?? 'SigxorNote Server')
 
 const apiBase = computed(() => {
   const configured = import.meta.env.VITE_API_BASE as string | undefined
@@ -101,7 +101,7 @@ onMounted(() => {
           <strong>开放注册</strong>
           <p v-if="settings.registrationLocked" class="setting-warn">
             <Icon name="lock" :size="14" />
-            已通过环境变量 SIGNOTE_SERVER_ALLOW_REGISTRATION 强制关闭注册，后台无法开启。
+            已通过环境变量 SIGXORNOTE_SERVER_ALLOW_REGISTRATION 强制关闭注册，后台无法开启。
           </p>
           <p v-else>关闭后客户端无法自行注册，只能由管理员在后台创建账号。</p>
         </div>

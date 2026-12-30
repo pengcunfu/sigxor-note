@@ -10,7 +10,7 @@ import { theme, toggleTheme } from '@/stores/theme'
 const route = useRoute()
 const router = useRouter()
 
-const COLLAPSE_KEY = 'signote.admin.sidebar'
+const COLLAPSE_KEY = 'sigxornote.admin.sidebar'
 
 const navItems = [
   { to: '/dashboard', label: '工作台', icon: 'dashboard' },
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
       <div class="sidebar-brand">
         <div class="brand-mark">S</div>
         <div v-if="!collapsed || isMobile" class="brand-text">
-          <strong>SigNote</strong>
+          <strong>SigxorNote</strong>
           <span>管理后台</span>
         </div>
       </div>
@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
         <span class="status-dot"></span>
         <div v-if="!collapsed || isMobile" class="sidebar-status">
           <span>服务端在线</span>
-          <small>{{ version ? `v${version}` : 'SigNote Server' }}</small>
+          <small>{{ version ? `v${version}` : 'SigxorNote Server' }}</small>
         </div>
       </div>
     </aside>

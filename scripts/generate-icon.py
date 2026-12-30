@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generate SigNote app icon (SigNote/Resources/icon.ico) with Pillow.
+"""Generate SigxorNote app icon (SigxorNote/Resources/icon.ico) with Pillow.
 
 图形沿用燧岚工具箱的平面 Logo（圆角方形 + 终端提示符 >_），背景色改为橙色 #F97316。
 """
@@ -9,7 +9,7 @@ from io import BytesIO
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'SigNote', 'Resources', 'icon.ico')
+OUT = os.path.join(ROOT, 'SigxorNote', 'Resources', 'icon.ico')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 AMBER = (0xF9, 0x73, 0x16, 255)  # 盒体背景（橙色）

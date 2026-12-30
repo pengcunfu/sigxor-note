@@ -40,8 +40,8 @@ class WebViewTransport implements Transport {
 /** 普通浏览器里预览 UI 用的内存假后端：一个示例工作区 + 几篇示例笔记。 */
 class MockTransport implements Transport {
   private files: Record<string, string> = {
-    '欢迎使用 SigNote.md': [
-      '# 欢迎使用 SigNote',
+    '欢迎使用 SigxorNote.md': [
+      '# 欢迎使用 SigxorNote',
       '',
       '这是一款参考 **Typora** 的所见即所得 Markdown 笔记软件。',
       '',
@@ -111,7 +111,7 @@ class MockTransport implements Transport {
       case 'app.ready':
       case 'app.info':
         return {
-          name: 'SigNote（浏览器预览）',
+          name: 'SigxorNote（浏览器预览）',
           version: '0.1.0',
           dataDir: '(mock)',
           devMode: true,

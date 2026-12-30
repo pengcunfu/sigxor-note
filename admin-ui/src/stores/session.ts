@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import { api, errorMessage, setToken, setUnauthorizedHandler } from '@/api'
 import type { AuthResponse, Me } from '@/types'
 
-const TOKEN_KEY = 'signote.admin.token'
+const TOKEN_KEY = 'sigxornote.admin.token'
 
 function readToken(): string {
   try {

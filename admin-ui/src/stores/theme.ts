@@ -2,7 +2,7 @@ import { ref } from 'vue'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'signote.admin.theme'
+const STORAGE_KEY = 'sigxornote.admin.theme'
 
 function initialTheme(): Theme {
   try {

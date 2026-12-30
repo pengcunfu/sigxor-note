@@ -1,17 +1,21 @@
 # Changelog
 
-本文件记录 SigNote 的用户可见变更。格式参考 Keep a Changelog；版本号与根目录 `VERSION`、`SigNote/SigNote.csproj` 保持一致（`make verify` 校验）。每次程序更新都必须在此记录本次实际变更。
+本文件记录 SigxorNote 的用户可见变更。格式参考 Keep a Changelog；版本号与根目录 `VERSION`、`SigxorNote/SigxorNote.csproj` 保持一致（`make verify` 校验）。每次程序更新都必须在此记录本次实际变更。
 
 ## [Unreleased]
 
 ### 新增
 
-- **管理后台部署与开发命令**：新增 `make admin-webui`（构建管理后台静态文件到 `admin-ui/dist/`）与 `make admin-dev`（本地 Vite 开发服务，`/api` 代理到 `SigNote.Server`），并提供 `deploy/nginx/signote-admin.conf`（独立域名根路径）与 `signote-admin-subpath.conf`（沿用 `/admin/` 子路径）两套 Nginx 配置示例
+- **管理后台部署与开发命令**：新增 `make admin-webui`（构建管理后台静态文件到 `admin-ui/dist/`）与 `make admin-dev`（本地 Vite 开发服务，`/api` 代理到 `SigxorNote.Server`），并提供 `deploy/nginx/signote-admin.conf`（独立域名根路径）与 `signote-admin-subpath.conf`（沿用 `/admin/` 子路径）两套 Nginx 配置示例
 
 ### 变更
 
+- 产品标识按 `BRAND-01`、`BRAND-07` 由 `SigNote` 改为 `SigxorNote`（解决方案、工程目录、命名空间、程序集、exe、安装目录、注册表卸载项与自启值、单实例名同步；同仓库同步服务端一并更名为 `SigxorNote.Server`，见下条）；数据目录改为 `文档\FNSoftware\SigxorNote\`，首次启动只读导入旧目录 `文档\FNSoftware\SigNote\` 与 `文档\FNSoftware\SuiLanNote\`（不修改、不删除旧目录）；桌面端环境变量前缀改为 `SIGXORNOTE_*`；安装与卸载按 `BRAND-08` 清理旧标识 `SigNote`、`SuiLanNote` 与旧显示名遗留的开始菜单目录、快捷方式、安装目录、自启值、卸载项与文件关联
+- **同步服务端更名 `SigxorNote.Server`**：服务端项目目录、csproj、根命名空间、程序集与发布产物由 `SigNote.Server` 改为 `SigxorNote.Server`，`/api/health` 返回的 `name` 改为 `SigxorNote Server`；服务端环境变量前缀统一为 `SIGXORNOTE_SERVER_*`（`DATA` / `URL` / `ALLOW_REGISTRATION` / `TOKEN_DAYS` / `ADMIN_USER` / `ADMIN_PASSWORD` / `CORS_ORIGINS` / `ENV_FILE`），仍兼容旧前缀 `SIGNOTE_SERVER_*`（新变量优先），客户端云端地址解析依次读取 `SIGXORNOTE_SYNC_SERVER_URL`、`SIGXORNOTE_SERVER_URL`、旧名 `SIGNOTE_SERVER_URL`；管理后台标题、品牌文案与提示同步改为 `SigxorNote`；数据库文件名保留 `signote-server.db` 以兼容已有数据，`.env` 中的线上路径配置保持不变
+- 安装程序按 `BRAND-03` 至 `BRAND-05` 整改：开始菜单目录统一为无空格的 `SigxorNote`，目录内只创建「燧岚笔记」与「Sigxor Note」两个启动快捷方式，不再创建卸载快捷方式；桌面快捷方式改为可选组件且默认不勾选；卸载项显示名改为中文显示名「燧岚笔记」
+- 安装程序按 `BRAND-05` 调整开始菜单入口：目录 `SigxorNote` 内只创建「燧岚笔记.lnk」一个启动快捷方式，不再创建英文搜索别名「Sigxor Note.lnk」；安装与卸载同时清理旧版英文别名快捷方式与历史桌面快捷方式
 - **管理后台通用化布局**：管理后台界面改为通用型后台管理布局，新增左侧可折叠导航栏、顶部面包屑与用户信息栏，拆分为工作台（统计卡片、最近用户、系统信息）、用户管理（搜索、用户表格、用户详情抽屉）与系统设置页面；支持浅色 / 深色主题切换并记忆偏好，适配移动端侧边栏与响应式表格，原有登录、用户与空间管理、注册开关等功能保持不变
-- **管理后台前后端分离**：管理界面改为独立的 Vue 3 + Vite + TS 单页应用 `admin-ui/`，构建后部署到 Nginx；`SigNote.Server` 移除内嵌的 `admin.html` 以及 `/admin`、`/` 页面路由，改为纯 JSON 接口（访问这些路径返回 404），并新增 `SIGNOTE_SERVER_CORS_ORIGINS` 支持前后端跨域部署；管理后台原有功能（总览统计、用户管理、空间与文件查看、删除空间、注册开关）保持不变
+- **管理后台前后端分离**：管理界面改为独立的 Vue 3 + Vite + TS 单页应用 `admin-ui/`，构建后部署到 Nginx；`SigxorNote.Server` 移除内嵌的 `admin.html` 以及 `/admin`、`/` 页面路由，改为纯 JSON 接口（访问这些路径返回 404），并新增 `SIGXORNOTE_SERVER_CORS_ORIGINS` 支持前后端跨域部署；管理后台原有功能（总览统计、用户管理、空间与文件查看、删除空间、注册开关）保持不变
 
 ## [0.4.0] - 2026-12-25
 

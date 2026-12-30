@@ -548,7 +548,7 @@ const syncStatusText = computed(() => {
               <button class="btn small" :disabled="aiBusy" @click="handleTestAi">
                 {{ aiBusy ? '测试中…' : '保存并测试连接' }}
               </button>
-              <span class="ai-env-hint">也可通过环境变量 SIGNOTE_AI_API_KEY / SIGNOTE_AI_BASE_URL / SIGNOTE_AI_MODEL 覆盖</span>
+              <span class="ai-env-hint">也可通过环境变量 SIGXORNOTE_AI_API_KEY / SIGXORNOTE_AI_BASE_URL / SIGXORNOTE_AI_MODEL 覆盖</span>
             </div>
             <div v-if="aiMessage" class="sync-message" :class="aiMessageKind">{{ aiMessage }}</div>
           </section>

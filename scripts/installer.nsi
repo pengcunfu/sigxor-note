@@ -1,8 +1,16 @@
-﻿; SigNote installer (NSIS 3, Unicode).
+﻿; SigxorNote installer (NSIS 3, Unicode).
 ;
-; Per-user install to %LOCALAPPDATA%\Programs\SigNote, no elevation needed.
-; User data stays in Documents\FNSoftware\SigNote and is only removed when the
-; user confirms during uninstall.
+; Per-user install to %LOCALAPPDATA%\Programs\SigxorNote, no elevation needed.
+; User data stays in Documents\FNSoftware\SigxorNote and is only removed when the
+; user confirms during uninstall. Older data directories (SigNote / SuiLanNote)
+; are imported read-only on first launch and never deleted by the installer.
+;
+; 开始菜单目录为 $SMPROGRAMS\SigxorNote，只创建「燧岚笔记」一个启动快捷方式（BRAND-05），
+; 不创建英文搜索别名「Sigxor Note」快捷方式；不创建卸载快捷方式（卸载走 Windows「设置 > 应用」）；
+; 桌面快捷方式为可选组件且默认不勾选。安装与卸载同步清理旧标识 SigNote、更早的 SuiLanNote、
+; 旧显示名「燧岚笔记」与旧英文别名快捷方式遗留的快捷方式、安装目录、自启值与卸载项。
+;
+; 本文件必须保存为 UTF-8 with BOM，否则 makensis 按 ANSI 解析中文会乱码。
 ;
 ; Build with:
 ;   makensis /DAPP_VERSION=0.1.0 /DSOURCE_EXE=... /DOUTFILE=... installer.nsi
@@ -24,7 +32,7 @@ ManifestSupportedOS Win10
     !error "OUTFILE is required"
 !endif
 !ifndef APP_EXE
-    !define APP_EXE "SigNote.exe"
+    !define APP_EXE "SigxorNote.exe"
 !endif
 !ifndef LICENSE_FILE
     !define LICENSE_FILE "..\LICENSE"
@@ -33,26 +41,42 @@ ManifestSupportedOS Win10
     !define NOTICE_FILE "..\NOTICE"
 !endif
 !ifndef ICON_FILE
-    !define ICON_FILE "..\SigNote\Resources\icon.ico"
+    !define ICON_FILE "..\SigxorNote\Resources\icon.ico"
 !endif
 
-!define PRODUCT_NAME "SigNote"
+!define APP_NAME "SigxorNote"
+!define APP_DISPLAY_NAME "燧岚笔记"
+!define APP_SEARCH_ALIAS "Sigxor Note"
+!define APP_LEGACY_APP_NAME "SigNote"
+!define APP_OLDER_APP_NAME "SuiLanNote"
+!define APP_LEGACY_EXE "SigNote.exe"
+!define APP_OLDER_EXE "SuiLanNote.exe"
+!define APP_LEGACY_DISPLAY_NAME "燧岚笔记"
 !define PRODUCT_PUBLISHER "燧岚"
-!define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SigNote"
-!define MD_PROGID "SigNote.md"
+!define UNINST_EXE "Uninstall.exe"
+!define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
+!define LEGACY_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_LEGACY_APP_NAME}"
+!define OLDER_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_OLDER_APP_NAME}"
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define LEGACY_INSTALL_DIR "$LOCALAPPDATA\Programs\${APP_LEGACY_APP_NAME}"
+!define OLDER_INSTALL_DIR "$LOCALAPPDATA\Programs\${APP_OLDER_APP_NAME}"
+!define MD_PROGID "SigxorNote.md"
+!define LEGACY_MD_PROGID "SigNote.md"
+!define OLDER_MD_PROGID "SuiLanNote.md"
+!define SHORTCUT_DESC "SigxorNote 燧岚笔记：所见即所得 Markdown 笔记软件"
 
-Name "${PRODUCT_NAME} ${APP_VERSION}"
+Name "${APP_DISPLAY_NAME} ${APP_VERSION}"
 OutFile "${OUTFILE}"
-InstallDir "$LOCALAPPDATA\Programs\SigNote"
-InstallDirRegKey HKCU "${PRODUCT_UNINST_KEY}" "InstallLocation"
+InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
+InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 BrandingText "${PRODUCT_PUBLISHER}"
 
 VIProductVersion "${APP_VERSION}.0"
-VIAddVersionKey /LANG=2052 "ProductName" "${PRODUCT_NAME}"
-VIAddVersionKey /LANG=2052 "FileDescription" "${PRODUCT_NAME} 安装程序"
+VIAddVersionKey /LANG=2052 "ProductName" "${APP_NAME}"
+VIAddVersionKey /LANG=2052 "FileDescription" "${APP_DISPLAY_NAME} 安装程序"
 VIAddVersionKey /LANG=2052 "FileVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=2052 "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=2052 "CompanyName" "${PRODUCT_PUBLISHER}"
@@ -62,7 +86,7 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "© 2026 pengcunfu <contact@fireneb.
 !define MUI_ICON "${ICON_FILE}"
 !define MUI_UNICON "${ICON_FILE}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "运行 ${PRODUCT_NAME}"
+!define MUI_FINISHPAGE_RUN_TEXT "运行 ${APP_DISPLAY_NAME}"
 !define MUI_LICENSEPAGE_TEXT_TOP "请阅读以下许可协议。"
 
 !insertmacro MUI_PAGE_WELCOME
@@ -127,6 +151,67 @@ Function .onInstSuccess
 FunctionEnd
 
 ; ---------------------------------------------------------------------------
+; Cleanup of legacy entries (BRAND-08): old identifier SigNote, older SuiLanNote
+; and old display-name shortcuts. Shared by install and uninstall.
+; ---------------------------------------------------------------------------
+!macro CleanupLegacyEntries
+    ; Old identifier SigNote
+    nsExec::ExecToLog 'taskkill /IM "${APP_LEGACY_EXE}" /T'
+    Pop $0
+    Sleep 300
+    nsExec::ExecToLog 'taskkill /IM "${APP_LEGACY_EXE}" /F /T'
+    Pop $0
+    Delete "$DESKTOP\${APP_LEGACY_APP_NAME}.lnk"
+    Delete "$DESKTOP\${APP_LEGACY_APP_NAME} (Sigxor Note).lnk"
+    Delete "$SMPROGRAMS\${APP_LEGACY_APP_NAME}\*.lnk"
+    RMDir "$SMPROGRAMS\${APP_LEGACY_APP_NAME}"
+    DeleteRegValue HKCU "${RUN_KEY}" "${APP_LEGACY_APP_NAME}"
+    DeleteRegKey HKCU "${LEGACY_UNINST_KEY}"
+    Delete "${LEGACY_INSTALL_DIR}\${APP_LEGACY_EXE}.bak"
+    Delete "${LEGACY_INSTALL_DIR}\${APP_LEGACY_EXE}.rollback"
+    Delete "${LEGACY_INSTALL_DIR}\${APP_LEGACY_EXE}"
+    Delete "${LEGACY_INSTALL_DIR}\NOTICE"
+    Delete "${LEGACY_INSTALL_DIR}\LICENSE"
+    Delete "${LEGACY_INSTALL_DIR}\${UNINST_EXE}"
+    RMDir "${LEGACY_INSTALL_DIR}"
+    DeleteRegValue HKCU "Software\Classes\.md\OpenWithProgids" "${LEGACY_MD_PROGID}"
+    DeleteRegValue HKCU "Software\Classes\.markdown\OpenWithProgids" "${LEGACY_MD_PROGID}"
+    DeleteRegKey HKCU "Software\Classes\${LEGACY_MD_PROGID}"
+    DeleteRegKey HKCU "Software\Classes\Applications\${APP_LEGACY_EXE}"
+
+    ; Older identifier / display name SuiLanNote
+    nsExec::ExecToLog 'taskkill /IM "${APP_OLDER_EXE}" /T'
+    Pop $0
+    Sleep 300
+    nsExec::ExecToLog 'taskkill /IM "${APP_OLDER_EXE}" /F /T'
+    Pop $0
+    Delete "$DESKTOP\${APP_OLDER_APP_NAME}.lnk"
+    Delete "$SMPROGRAMS\${APP_OLDER_APP_NAME}\*.lnk"
+    RMDir "$SMPROGRAMS\${APP_OLDER_APP_NAME}"
+    DeleteRegValue HKCU "${RUN_KEY}" "${APP_OLDER_APP_NAME}"
+    DeleteRegKey HKCU "${OLDER_UNINST_KEY}"
+    Delete "${OLDER_INSTALL_DIR}\${APP_OLDER_EXE}.bak"
+    Delete "${OLDER_INSTALL_DIR}\${APP_OLDER_EXE}.rollback"
+    Delete "${OLDER_INSTALL_DIR}\${APP_OLDER_EXE}"
+    Delete "${OLDER_INSTALL_DIR}\NOTICE"
+    Delete "${OLDER_INSTALL_DIR}\LICENSE"
+    Delete "${OLDER_INSTALL_DIR}\${UNINST_EXE}"
+    RMDir "${OLDER_INSTALL_DIR}"
+    DeleteRegValue HKCU "Software\Classes\.md\OpenWithProgids" "${OLDER_MD_PROGID}"
+    DeleteRegValue HKCU "Software\Classes\.markdown\OpenWithProgids" "${OLDER_MD_PROGID}"
+    DeleteRegKey HKCU "Software\Classes\${OLDER_MD_PROGID}"
+    DeleteRegKey HKCU "Software\Classes\Applications\${APP_OLDER_EXE}"
+
+    ; Old Chinese display-name shortcuts (folder / desktop shortcut created by older versions)
+    Delete "$DESKTOP\${APP_LEGACY_DISPLAY_NAME}.lnk"
+    Delete "$SMPROGRAMS\${APP_LEGACY_DISPLAY_NAME}\*.lnk"
+    RMDir "$SMPROGRAMS\${APP_LEGACY_DISPLAY_NAME}"
+
+    ; Old English search-alias desktop shortcut (BRAND-05: alias shortcut no longer created)
+    Delete "$DESKTOP\${APP_SEARCH_ALIAS}.lnk"
+!macroend
+
+; ---------------------------------------------------------------------------
 ; Install
 ; ---------------------------------------------------------------------------
 Section "主程序" SecMain
@@ -149,50 +234,51 @@ Section "主程序" SecMain
     File "/oname=NOTICE" "${NOTICE_FILE}"
     File "/oname=LICENSE" "${LICENSE_FILE}"
 
-    WriteUninstaller "$INSTDIR\Uninstall.exe"
+    WriteUninstaller "$INSTDIR\${UNINST_EXE}"
 
-    ; 清理旧名 SuiLanNote / 燧岚笔记留下的快捷方式，避免升级后残留。
-    Delete "$DESKTOP\SuiLanNote.lnk"
-    Delete "$DESKTOP\燧岚笔记.lnk"
-    Delete "$SMPROGRAMS\SuiLanNote\SuiLanNote.lnk"
-    Delete "$SMPROGRAMS\SuiLanNote\卸载.lnk"
-    RMDir "$SMPROGRAMS\SuiLanNote"
-    Delete "$SMPROGRAMS\燧岚笔记\燧岚笔记.lnk"
-    Delete "$SMPROGRAMS\燧岚笔记\SuiLanNote.lnk"
-    Delete "$SMPROGRAMS\燧岚笔记\卸载.lnk"
-    RMDir "$SMPROGRAMS\燧岚笔记"
+    ; 清理旧标识与旧显示名遗留入口（BRAND-08）
+    !insertmacro CleanupLegacyEntries
 
-    CreateDirectory "$SMPROGRAMS\${PRODUCT_NAME}"
-    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\卸载.lnk" "$INSTDIR\Uninstall.exe"
+    ; 清理本目录可能残留的旧快捷方式（旧卸载快捷方式 / 旧标识名快捷方式 / 旧英文搜索别名快捷方式）
+    Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\${APP_SEARCH_ALIAS}.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\卸载.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_DISPLAY_NAME}.lnk"
 
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayName" "${PRODUCT_NAME}"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayVersion" "${APP_VERSION}"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "Publisher" "${PRODUCT_PUBLISHER}"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "UninstallString" "$INSTDIR\Uninstall.exe"
-    WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "QuietUninstallString" "$INSTDIR\Uninstall.exe /S"
-    WriteRegDWORD HKCU "${PRODUCT_UNINST_KEY}" "NoModify" 1
-    WriteRegDWORD HKCU "${PRODUCT_UNINST_KEY}" "NoRepair" 1
+    ; 开始菜单目录统一为 SigxorNote（无空格）；只放「燧岚笔记」一个启动快捷方式
+    ; （BRAND-05），不再创建英文搜索别名「Sigxor Note」快捷方式，不创建卸载快捷方式。
+    CreateDirectory "$SMPROGRAMS\${APP_NAME}"
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_DISPLAY_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0 SW_SHOWNORMAL "" "${SHORTCUT_DESC}"
+
+    WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${APP_DISPLAY_NAME}"
+    WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${APP_VERSION}"
+    WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "${PRODUCT_PUBLISHER}"
+    WriteRegStr HKCU "${UNINST_KEY}" "Comments" "SigxorNote 燧岚笔记 Markdown 笔记软件"
+    WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
+    WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" "$INSTDIR\${UNINST_EXE}"
+    WriteRegStr HKCU "${UNINST_KEY}" "QuietUninstallString" "$INSTDIR\${UNINST_EXE} /S"
+    WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1
+    WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
 SectionEnd
 
+; /o：桌面快捷方式为可选组件，默认不勾选，安装器不得默认在桌面创建快捷方式
 Section /o "创建桌面快捷方式" SecDesktop
     SetShellVarContext current
-    CreateShortCut "$DESKTOP\SigNote.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$DESKTOP\${APP_DISPLAY_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0 SW_SHOWNORMAL "" "${SHORTCUT_DESC}"
 SectionEnd
 
 Section "关联 .md 文件" SecAssociate
     SetShellVarContext current
 
-    ; ProgID：SigNote.md，供「打开方式」与默认程序调用。
-    WriteRegStr HKCU "Software\Classes\${MD_PROGID}" "" "SigNote Markdown 文档"
+    ; ProgID：SigxorNote.md，供「打开方式」与默认程序调用。
+    WriteRegStr HKCU "Software\Classes\${MD_PROGID}" "" "燧岚笔记 Markdown 文档"
     WriteRegStr HKCU "Software\Classes\${MD_PROGID}" "FriendlyTypeName" "Markdown 文档"
     WriteRegStr HKCU "Software\Classes\${MD_PROGID}\DefaultIcon" "" "$INSTDIR\${APP_EXE},0"
     WriteRegStr HKCU "Software\Classes\${MD_PROGID}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
 
-    ; 注册到「打开方式」列表（Applications\SigNote.exe）。
-    WriteRegStr HKCU "Software\Classes\Applications\${APP_EXE}" "FriendlyAppName" "${PRODUCT_NAME}"
+    ; 注册到「打开方式」列表（Applications\SigxorNote.exe）。
+    WriteRegStr HKCU "Software\Classes\Applications\${APP_EXE}" "FriendlyAppName" "${APP_DISPLAY_NAME}"
     WriteRegStr HKCU "Software\Classes\Applications\${APP_EXE}\DefaultIcon" "" "$INSTDIR\${APP_EXE},0"
     WriteRegStr HKCU "Software\Classes\Applications\${APP_EXE}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
     WriteRegStr HKCU "Software\Classes\Applications\${APP_EXE}\SupportedTypes" ".md" ""
@@ -211,9 +297,9 @@ Section "关联 .md 文件" SecAssociate
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "${PRODUCT_NAME} 主程序与卸载程序。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "在桌面上创建 ${PRODUCT_NAME} 快捷方式。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecAssociate} "将 .md / .markdown 文件默认用 ${PRODUCT_NAME} 打开（双击文件直接编辑）。"
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "${APP_DISPLAY_NAME} 主程序、开始菜单快捷方式与卸载程序。"
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "在桌面上创建 ${APP_DISPLAY_NAME} 快捷方式。"
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecAssociate} "将 .md / .markdown 文件默认用 ${APP_DISPLAY_NAME} 打开（双击文件直接编辑）。"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ---------------------------------------------------------------------------
@@ -230,35 +316,36 @@ Section "Uninstall"
     Pop $0
     Sleep 300
 
-    Delete "$DESKTOP\SigNote.lnk"
-    Delete "$DESKTOP\SuiLanNote.lnk"
-    Delete "$DESKTOP\燧岚笔记.lnk"
-    Delete "$SMPROGRAMS\SigNote\SigNote.lnk"
-    Delete "$SMPROGRAMS\SigNote\卸载.lnk"
-    RMDir "$SMPROGRAMS\SigNote"
-    Delete "$SMPROGRAMS\SuiLanNote\SuiLanNote.lnk"
-    Delete "$SMPROGRAMS\SuiLanNote\卸载.lnk"
-    RMDir "$SMPROGRAMS\SuiLanNote"
-    Delete "$SMPROGRAMS\燧岚笔记\燧岚笔记.lnk"
-    Delete "$SMPROGRAMS\燧岚笔记\SuiLanNote.lnk"
-    Delete "$SMPROGRAMS\燧岚笔记\卸载.lnk"
-    RMDir "$SMPROGRAMS\燧岚笔记"
+    Delete "$DESKTOP\${APP_DISPLAY_NAME}.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\${APP_DISPLAY_NAME}.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\${APP_SEARCH_ALIAS}.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\卸载.lnk"
+    Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
+    RMDir "$SMPROGRAMS\${APP_NAME}"
+
+    ; 清理旧标识与旧显示名遗留入口（BRAND-08）
+    !insertmacro CleanupLegacyEntries
 
     Delete "$INSTDIR\${APP_EXE}"
     Delete "$INSTDIR\NOTICE"
     Delete "$INSTDIR\LICENSE"
-    Delete "$INSTDIR\Uninstall.exe"
+    Delete "$INSTDIR\${UNINST_EXE}"
     RMDir "$INSTDIR"
 
-    DeleteRegKey HKCU "${PRODUCT_UNINST_KEY}"
+    DeleteRegValue HKCU "${RUN_KEY}" "${APP_NAME}"
+    DeleteRegKey HKCU "${UNINST_KEY}"
 
-    ; 仅在默认程序仍指向本程序时移除 .md / .markdown 关联，避免误删用户后来选择的其它程序。
+    ; 仅在默认程序仍指向本程序（或旧标识 ProgID）时移除 .md / .markdown 关联，避免误删用户后来选择的其它程序。
     ReadRegStr $0 HKCU "Software\Classes\.md" ""
     ${If} $0 == "${MD_PROGID}"
+        DeleteRegValue HKCU "Software\Classes\.md" ""
+    ${ElseIf} $0 == "${LEGACY_MD_PROGID}"
         DeleteRegValue HKCU "Software\Classes\.md" ""
     ${EndIf}
     ReadRegStr $0 HKCU "Software\Classes\.markdown" ""
     ${If} $0 == "${MD_PROGID}"
+        DeleteRegValue HKCU "Software\Classes\.markdown" ""
+    ${ElseIf} $0 == "${LEGACY_MD_PROGID}"
         DeleteRegValue HKCU "Software\Classes\.markdown" ""
     ${EndIf}
     DeleteRegValue HKCU "Software\Classes\.md\OpenWithProgids" "${MD_PROGID}"
@@ -268,8 +355,7 @@ Section "Uninstall"
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 
     MessageBox MB_YESNO|MB_ICONQUESTION \
-        "是否同时删除用户配置与数据？$\r$\n$\r$\n包括 文档\FNSoftware\SigNote（工作空间列表、会话与缓存）。$\r$\n选择「否」将保留这些数据，重新安装后可继续使用。" \
+        "是否同时删除用户配置与数据？$\r$\n$\r$\n包括 文档\FNSoftware\SigxorNote（工作区笔记、设置、会话与缓存）。$\r$\n旧版本数据目录（SigNote / SuiLanNote）保持不动。$\r$\n选择「否」将保留这些数据，重新安装后可继续使用。" \
         /SD IDNO IDNO +2
-    RMDir /r "$DOCUMENTS\FNSoftware\SigNote"
-    RMDir /r "$DOCUMENTS\FNSoftware\SuiLanNote"
+    RMDir /r "$DOCUMENTS\FNSoftware\SigxorNote"
 SectionEnd

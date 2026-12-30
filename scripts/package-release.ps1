@@ -4,12 +4,12 @@
 #   .\scripts\package-release.ps1
 #   .\scripts\package-release.ps1 -OutputDir .\publish\release -NsisDir D:\App\Package\NSIS3.11
 # Output layout (default OutputDir = publish\release):
-#   SigNote-<ver>-win-x64.zip
-#   SigNote-<ver>-win-x64.zip.sha256
-#   SigNote-<ver>-win-x64.exe                 (standalone exe used by auto-update)
-#   SigNote-<ver>-win-x64.exe.sha256
-#   SigNote-<ver>-win-x64-setup.exe
-#   SigNote-<ver>-win-x64-setup.exe.sha256
+#   SigxorNote-<ver>-win-x64.zip
+#   SigxorNote-<ver>-win-x64.zip.sha256
+#   SigxorNote-<ver>-win-x64.exe                 (standalone exe used by auto-update)
+#   SigxorNote-<ver>-win-x64.exe.sha256
+#   SigxorNote-<ver>-win-x64-setup.exe
+#   SigxorNote-<ver>-win-x64-setup.exe.sha256
 #   latest.json
 
 param(
@@ -29,7 +29,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$project = Join-Path $root 'SigNote\SigNote.csproj'
+$project = Join-Path $root 'SigxorNote\SigxorNote.csproj'
 $versionPath = Join-Path $root 'VERSION'
 
 if (-not (Test-Path $versionPath)) {
@@ -150,7 +150,7 @@ if (-not $SkipInstaller) {
         -Destination (Join-Path $installerStage 'NOTICE') -Force
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') `
         -Destination (Join-Path $installerStage 'LICENSE') -Force
-    Copy-Item -LiteralPath (Join-Path $root 'SigNote\Resources\icon.ico') `
+    Copy-Item -LiteralPath (Join-Path $root 'SigxorNote\Resources\icon.ico') `
         -Destination (Join-Path $installerStage 'icon.ico') -Force
 
     $installerOutput = Join-Path $installerStage 'installer-output.exe'

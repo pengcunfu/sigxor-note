@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SigxorNote.Core/SigxorNote.Core.csproj" />
+  <Project Path="SigxorNote.Server/SigxorNote.Server.csproj" />
+  <Project Path="SigxorNote.Tests/SigxorNote.Tests.csproj" />
+  <Project Path="SigxorNote/SigxorNote.csproj" />
+</Solution>

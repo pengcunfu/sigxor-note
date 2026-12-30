@@ -9,7 +9,8 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { FILE_TREE_DRAG_MIME, type FileTreeDragPayload } from '@/utils/drag'
 import MarkdownView from '@/components/MarkdownView.vue'
 
-const WIDTH_STORAGE_KEY = 'signote.aiPanelWidth'
+const WIDTH_STORAGE_KEY = 'sigxornote.aiPanelWidth'
+const LEGACY_WIDTH_STORAGE_KEY = 'signote.aiPanelWidth'
 const DEFAULT_WIDTH = 460
 const MIN_WIDTH = 340
 const MAX_WIDTH = 900
@@ -73,7 +74,7 @@ function clampWidth(value: number): number {
 
 function loadWidth(): number {
   try {
-    const raw = localStorage.getItem(WIDTH_STORAGE_KEY)
+    const raw = localStorage.getItem(WIDTH_STORAGE_KEY) ?? localStorage.getItem(LEGACY_WIDTH_STORAGE_KEY)
     const value = raw ? Number(raw) : NaN
     if (Number.isFinite(value)) return clampWidth(value)
   } catch {

@@ -2,7 +2,7 @@
 
 > **当前线上**：服务器 `38.76.173.143`（`ssh fn-xiaoji-a`，Ubuntu 22.04 x86_64，密钥 `~/.ssh/fireneb_ed25519`），域名 `https://notes.sigxor.cn`，健康检查 `https://notes.sigxor.cn/api/health`，管理后台 `https://notes.sigxor.cn/admin/`（Vue 静态前端在 nginx `/var/www/signote/admin`，后端只提供 `/api/*` 纯接口）。
 >
-> 要点：服务端为自包含单文件（服务器未安装 .NET）；环境文件 `/etc/signote/signote.env`（unit 通过 `SIGNOTE_SERVER_ENV_FILE` 加载）；nginx 由 systemd 管理（配置 `/etc/nginx/sites-available/notes.sigxor.cn`）；服务器没有 `sqlite3` 命令，数据库操作统一用 `python3` 的 `sqlite3` 模块。
+> 要点：服务端为自包含单文件（服务器未安装 .NET）；环境文件 `/etc/signote/signote.env`（unit 通过 `SIGXORNOTE_SERVER_ENV_FILE` 加载）；nginx 由 systemd 管理（配置 `/etc/nginx/sites-available/notes.sigxor.cn`）；服务器没有 `sqlite3` 命令，数据库操作统一用 `python3` 的 `sqlite3` 模块。
 >
 > 所有命令默认在仓库根目录 `sigxor-note` 下执行；部署配置与凭据都在根目录 `.env`（已 gitignore，不提交仓库），模板见 `.env.example`。远端命令也可以直接 SSH 登录后执行。
 
@@ -40,7 +40,7 @@ python scripts/ssh_exec.py "tail -n 50 /var/log/signote-backup.log"
 ```bash
 # 公网（本地执行）
 curl -sS https://notes.sigxor.cn/api/health
-# 期望：{"ok":true,"name":"SigNote Server","version":"0.4.0","allowRegistration":true}
+# 期望：{"ok":true,"name":"SigxorNote Server","version":"0.4.0","allowRegistration":true}
 
 # 服务器本机
 python scripts/ssh_exec.py "curl -sS http://127.0.0.1:5180/api/health"
@@ -72,15 +72,15 @@ curl -sS https://notes.sigxor.cn/api/health
 | `--dry-run` | 只打印部署计划，不连接服务器、不构建 |
 | `--restart-only` | 只重启服务并做健康检查 |
 
-- 部署脚本会把旧二进制备份到 `/opt/signote/backup/SigNote.Server.<时间戳>`（保留最近 5 个），旧前端备份为 `/opt/signote/backup/admin-ui-<时间戳>.tar.gz`（保留最近 5 个），旧 nginx 配置备份为 `/opt/signote/backup/notes.sigxor.cn.<时间戳>`。
+- 部署脚本会把旧二进制备份到 `/opt/signote/backup/<二进制名>.<时间戳>`（例如 `SigxorNote.Server.<时间戳>`，保留最近 5 个），旧前端备份为 `/opt/signote/backup/admin-ui-<时间戳>.tar.gz`（保留最近 5 个），旧 nginx 配置备份为 `/opt/signote/backup/notes.sigxor.cn.<时间戳>`。
 - 服务器没有 .NET SDK，**构建必须在本地完成**，远端只运行自包含单文件程序。
-- `.env` 中的 `REMOTE_*` / `PROD_*` 是线上路径与管理员账号；不要误用 `.env` 中的 `SIGNOTE_SERVER_*`（那是本地开发配置，deploy.py 不读取）。
+- `.env` 中的 `REMOTE_*` / `PROD_*` 是线上路径与管理员账号；不要误用 `.env` 中的 `SIGXORNOTE_SERVER_*`（那是本地开发配置，deploy.py 不读取）。
 
 ### 回滚到上一个二进制
 
 ```bash
 python scripts/ssh_exec.py "ls -lt /opt/signote/backup/"
-# 选择要回滚的备份，例如 SigNote.Server.20261225-195159
+# 选择要回滚的备份，例如 SigNote.Server.20261225-195159（线上二进制路径以 .env 的 REMOTE_BIN 为准）
 python scripts/ssh_exec.py "cp -a /opt/signote/backup/SigNote.Server.20261225-195159 /opt/signote/SigNote.Server.new && chmod 755 /opt/signote/SigNote.Server.new && mv -f /opt/signote/SigNote.Server.new /opt/signote/SigNote.Server && systemctl restart signote-server && sleep 1 && curl -fsS http://127.0.0.1:5180/api/health"
 ```
 
@@ -196,4 +196,4 @@ python scripts/ssh_exec.py "du -sh /var/lib/signote /var/backups/signote"
 
 - 服务器上还跑着多个站点（`sites-enabled/` 下若干域名），改 nginx 或全局配置时注意不要影响其它站点；`deploy.py` 只维护 `notes.sigxor.cn` 自己的配置文件。
 - `/etc/signote/signote.env` 含管理员明文密码，权限保持 `640 root:signote`。
-- 不要随意重启与 SigNote 无关的服务。
+- 不要随意重启与 SigxorNote（同步服务端）无关的服务。

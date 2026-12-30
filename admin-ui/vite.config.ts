@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
       port: 47322,
       strictPort: true,
       proxy: {
-        // 本地开发把 /api 代理到 SigNote.Server（make server）
+        // 本地开发把 /api 代理到 SigxorNote.Server（make server）
         '/api': {
           target: devApiTarget,
           changeOrigin: true,

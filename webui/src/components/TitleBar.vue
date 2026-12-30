@@ -198,7 +198,7 @@ const menus = computed<MenuDef[]>(() => [
       { label: '检查更新…', action: () => void checkForUpdatesInteractive() },
       { separator: true },
       { label: '快捷键一览', action: () => showShortcuts() },
-      { label: '关于 SigNote', action: () => showAbout() },
+      { label: '关于 燧岚笔记', action: () => showAbout() },
     ],
   },
 ])

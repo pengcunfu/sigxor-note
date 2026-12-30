@@ -1,5 +1,5 @@
 # ============================================================
-#  SigNote - build / release entry point
+#  SigxorNote - build / release entry point
 #  Run `make` (or `make help`) for the target list.
 #
 #  KEEP THIS FILE PURE ASCII. GNU Make on Windows transcodes
@@ -26,8 +26,8 @@ endif
 # ============================================================
 #  CONFIG
 # ============================================================
-APP_ID      := SigNote
-CSPROJ      := SigNote/SigNote.csproj
+APP_ID      := SigxorNote
+CSPROJ      := SigxorNote/SigxorNote.csproj
 RUNTIME     := win-x64
 
 PUBLISH_DIR := publish/$(RUNTIME)
@@ -57,21 +57,21 @@ ADMIN_URL  := http://localhost:$(ADMIN_PORT)
 .PHONY: help build run server test publish publish-server package bump-version verify release clean webui admin-webui admin-dev deploy
 
 help:
-	@echo "SigNote - available commands"
+	@echo "SigxorNote - available commands"
 	@echo "$(if $(VER),  current version: $(VER),[warn] VERSION file missing)"
 	@echo ""
 	@echo "  make webui        Build the Vue single-page shell (webui/dist)"
 	@echo "  make admin-webui  Build the Vue admin UI (admin-ui/dist, deploy to nginx)"
-	@echo "  make admin-dev    Run the admin UI Vite dev server (proxies /api to SigNote.Server)"
+	@echo "  make admin-dev    Run the admin UI Vite dev server (proxies /api to SigxorNote.Server)"
 	@echo "  make build        Build webui then the solution ($(CONFIG))"
 	@echo "  make run          Start Vite dev server (npm run dev) and run the WPF host (Debug, dev mode)"
-	@echo "  make server       Run the sync server (SigNote.Server, default http://localhost:5180)"
-	@echo "  make test         Run the xunit suite (SigNote.Tests)"
+	@echo "  make server       Run the sync server (SigxorNote.Server, default http://localhost:5180)"
+	@echo "  make test         Run the xunit suite (SigxorNote.Tests)"
 	@echo "  make publish      Single-file publish -> $(PUBLISH_DIR)/"
 	@echo "  make publish-server Self-contained single-file Linux server -> $(SERVER_DIR)/"
 	@echo "  make package      Portable zip + updater exe + latest.json + NSIS installer -> $(RELEASE_DIR)/"
 	@echo "  make bump-version Bump version only (VERSION + csproj; CHANGELOG written separately)"
-	@echo "  make verify       Check VERSION / SigNote.csproj / CHANGELOG agree"
+	@echo "  make verify       Check VERSION / SigxorNote.csproj / CHANGELOG agree"
 	@echo "  make release      verify, then tag v<VER> and push (starts the CI release)"
 	@echo "  make deploy       Deploy server + admin UI to production (scripts/deploy.py, reads .env)"
 	@echo "  make clean        Remove build output"
@@ -93,11 +93,13 @@ admin-dev:
 	@cd admin-ui && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npm run dev -- --port $(ADMIN_PORT) --strictPort
 
 build: webui
-	@dotnet build SigNote.slnx -c $(CONFIG) --nologo
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/stop-app.ps1 -Configuration $(CONFIG)
+	@dotnet build SigxorNote.slnx -c $(CONFIG) --nologo
 
 # Fast dev loop: Vite dev server (HMR) + Debug WPF host pointed at it.
 # No webui build / embedded assets needed; the host shows dev mode markers.
 run:
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/stop-app.ps1 -Configuration Debug
 	@cd webui && { [ -d node_modules ] || npm install --no-audit --no-fund; }
 	@( cd webui && exec npm run dev -- --port $(VITE_PORT) --strictPort ) >/dev/null 2>&1 & \
 	VITE_PID=$$!; \
@@ -111,21 +113,22 @@ run:
 	  sleep 0.5; \
 	done; \
 	echo "[dev] vite dev server ready: $(DEV_URL)"; \
-	SIGNOTE_WEBUI_URL="$(DEV_URL)" dotnet run --project $(CSPROJ) -c Debug -p:SkipWebUiBuild=true -- $(ARGS)
+	SIGXORNOTE_WEBUI_URL="$(DEV_URL)" dotnet run --project $(CSPROJ) -c Debug -p:SkipWebUiBuild=true -- $(ARGS)
 
 server:
-	@dotnet run --project SigNote.Server/SigNote.Server.csproj -c $(CONFIG) -- $(ARGS)
+	@dotnet run --project SigxorNote.Server/SigxorNote.Server.csproj -c $(CONFIG) -- $(ARGS)
 
 test:
-	@dotnet test SigNote.Tests/SigNote.Tests.csproj -c $(CONFIG) --nologo
+	@dotnet test SigxorNote.Tests/SigxorNote.Tests.csproj -c $(CONFIG) --nologo
 
 publish: webui
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/stop-app.ps1 -Configuration $(CONFIG)
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 $(ARGS)
 	@echo "[ok] published -> $(PUBLISH_DIR)"
 
 publish-server:
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/publish-server.ps1 -Runtime $(SERVER_RID) $(ARGS)
-	@echo "[ok] published -> $(SERVER_DIR)/SigNote.Server"
+	@echo "[ok] published -> $(SERVER_DIR)/SigxorNote.Server"
 
 package: webui
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1 -OutputDir $(RELEASE_DIR) $(ARGS)
@@ -150,10 +153,10 @@ release: verify
 	@echo "[ok] pushed v$(VER) - GitHub Actions is now building the release"
 
 clean:
-	@rm -rf SigNote/bin SigNote/obj SigNote.Core/bin SigNote.Core/obj \
-		SigNote.Server/bin SigNote.Server/obj SigNote.Tests/bin SigNote.Tests/obj \
+	@rm -rf SigxorNote/bin SigxorNote/obj SigxorNote.Core/bin SigxorNote.Core/obj \
+		SigxorNote.Server/bin SigxorNote.Server/obj SigxorNote.Tests/bin SigxorNote.Tests/obj \
 		bin obj "$(PUBLISH_DIR)" server-data \
-		SigNote-*.zip webui/dist admin-ui/dist
+		SigxorNote-*.zip webui/dist admin-ui/dist
 	@echo "[ok] cleaned build output"
 
 deploy:

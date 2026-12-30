@@ -1,4 +1,4 @@
-﻿# Bump SigNote version and keep VERSION / SigNote.csproj in sync.
+﻿# Bump SigxorNote version and keep VERSION / SigxorNote.csproj in sync.
 # CHANGELOG.md is intentionally NOT touched here; the release notes are
 # written manually (or by the AI assistant) before committing.
 # Usage:
@@ -26,7 +26,7 @@ if ([string]::IsNullOrWhiteSpace($Root)) {
 }
 
 $versionPath = Join-Path $root 'VERSION'
-$csprojPath = Join-Path $root 'SigNote\SigNote.csproj'
+$csprojPath = Join-Path $root 'SigxorNote\SigxorNote.csproj'
 
 $current = ([System.IO.File]::ReadAllText($versionPath, [System.Text.Encoding]::UTF8)).Trim()
 if ($current -notmatch '^(\d+)\.(\d+)\.(\d+)$') {
@@ -57,7 +57,7 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 # 1) VERSION
 [System.IO.File]::WriteAllText($versionPath, "$new`n", $utf8NoBom)
 
-# 2) SigNote.csproj
+# 2) SigxorNote.csproj
 $csproj = [System.IO.File]::ReadAllText($csprojPath, [System.Text.Encoding]::UTF8)
 $csproj = $csproj -replace '<Version>[^<]*</Version>', "<Version>$new</Version>"
 $csproj = $csproj -replace '<AssemblyVersion>[^<]*</AssemblyVersion>', "<AssemblyVersion>$asm</AssemblyVersion>"
@@ -68,7 +68,7 @@ $csproj = $csproj -replace '<InformationalVersion>[^<]*</InformationalVersion>',
 if ([string]::IsNullOrWhiteSpace($Root)) {
     $check = ([System.IO.File]::ReadAllText($csprojPath, [System.Text.Encoding]::UTF8))
     if ($check -notmatch [regex]::Escape("<Version>$new</Version>")) {
-        Write-Error "SigNote.csproj was not updated to $new"
+        Write-Error "SigxorNote.csproj was not updated to $new"
         exit 1
     }
 }

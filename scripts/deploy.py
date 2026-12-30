@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-SigNote 同步服务端一键部署 / 升级脚本
+SigxorNote 同步服务端一键部署 / 升级脚本
 
 读取仓库根目录 .env 中的部署配置（DEPLOY_* / REMOTE_* / PROD_* 等，真实环境变量优先），流程：
   1. 本地发布 Linux 自包含单文件服务端（scripts/publish-server.ps1 -SelfContained）
@@ -43,7 +43,7 @@ except ImportError:
 import deploy_common as common
 
 REPO_ROOT = common.REPO_ROOT
-LOCAL_SERVER_BIN = os.path.join(REPO_ROOT, "publish", "server", "linux-x64", "SigNote.Server")
+LOCAL_SERVER_BIN = os.path.join(REPO_ROOT, "publish", "server", "linux-x64", "SigxorNote.Server")
 LOCAL_ADMIN_DIST = os.path.join(REPO_ROOT, "admin-ui", "dist")
 
 
@@ -151,15 +151,15 @@ class Remote:
 # ---------------------------------------------------------------------------
 def env_content(c):
     lines = [
-        "# SigNote 同步服务端生产配置（由 scripts/deploy.py 维护，systemd 通过 SIGNOTE_SERVER_ENV_FILE 加载）",
-        f"SIGNOTE_SERVER_URL=http://{c['bind']}:{c['port']}",
-        f"SIGNOTE_SERVER_DATA={c['data']}",
-        f"SIGNOTE_SERVER_ALLOW_REGISTRATION={c['allow_registration']}",
-        f"SIGNOTE_SERVER_TOKEN_DAYS={c['token_days']}",
+        "# SigxorNote 同步服务端生产配置（由 scripts/deploy.py 维护，systemd 通过 SIGXORNOTE_SERVER_ENV_FILE 加载）",
+        f"SIGXORNOTE_SERVER_URL=http://{c['bind']}:{c['port']}",
+        f"SIGXORNOTE_SERVER_DATA={c['data']}",
+        f"SIGXORNOTE_SERVER_ALLOW_REGISTRATION={c['allow_registration']}",
+        f"SIGXORNOTE_SERVER_TOKEN_DAYS={c['token_days']}",
     ]
     if c["admin_user"] and c["admin_password"]:
-        lines.append(f"SIGNOTE_SERVER_ADMIN_USER={c['admin_user']}")
-        lines.append(f"SIGNOTE_SERVER_ADMIN_PASSWORD={c['admin_password']}")
+        lines.append(f"SIGXORNOTE_SERVER_ADMIN_USER={c['admin_user']}")
+        lines.append(f"SIGXORNOTE_SERVER_ADMIN_PASSWORD={c['admin_password']}")
     lines += [
         "ASPNETCORE_ENVIRONMENT=Production",
         "DOTNET_EnableDiagnostics=0",
@@ -172,7 +172,7 @@ def unit_content(c):
     extract_dir = c["data"].rstrip("/") + "/.net"
     lines = [
         "[Unit]",
-        "Description=SigNote Sync Server (ASP.NET Core + SQLite)",
+        "Description=SigxorNote Sync Server (ASP.NET Core + SQLite)",
         "After=network-online.target",
         "Wants=network-online.target",
         "",
@@ -181,7 +181,7 @@ def unit_content(c):
         f"User={c['user']}",
         f"Group={c['user']}",
         f"WorkingDirectory={workdir}",
-        f"Environment=SIGNOTE_SERVER_ENV_FILE={c['env']}",
+        f"Environment=SIGXORNOTE_SERVER_ENV_FILE={c['env']}",
         f"Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR={extract_dir}",
         f"ExecStart={c['bin']}",
         "Restart=on-failure",
@@ -208,7 +208,7 @@ def unit_content(c):
 
 def backup_script_content(c):
     tmpl = """#!/bin/bash
-# SigNote 数据备份（由 scripts/deploy.py 维护）
+# SigxorNote 数据备份（由 scripts/deploy.py 维护）
 set -euo pipefail
 DATA_DIR="__DATA__"
 DB_NAME="__DB_NAME__"
@@ -249,7 +249,7 @@ def nginx_conf_content(c):
     admin_dist = c["admin_dist"].rstrip("/")
     admin_path = "/" + os.path.basename(admin_dist)
     admin_root = os.path.dirname(admin_dist)
-    tmpl = """# %(domain)s - SigNote sync server + Vue admin UI
+    tmpl = """# %(domain)s - SigxorNote sync server + Vue admin UI
 # 管理后台静态文件：%(admin_dist)s（https://%(domain)s%(admin_path)s/）
 # 纯接口反代：/api/ -> http://%(bind)s:%(port)s（systemd 服务 %(service)s.service）
 # 由 scripts/deploy.py 维护
@@ -315,7 +315,7 @@ server {
         expires 7d;
     }
 
-    # SigNote.Server 纯 JSON 接口
+    # SigxorNote.Server 纯 JSON 接口
     location /api/ {
         proxy_pass http://%(bind)s:%(port)s;
         proxy_http_version 1.1;
@@ -370,11 +370,11 @@ def upload_server(remote, c):
     if rc == 0:
         ts = time.strftime("%Y%m%d-%H%M%S")
         remote.run(
-            f"cp -a '{c['bin']}' '{c['backup_root']}/SigNote.Server.{ts}' && "
-            f"ls -1t '{c['backup_root']}'/SigNote.Server.* | tail -n +6 | xargs -r rm -f",
+            f"cp -a '{c['bin']}' '{c['backup_root']}/SigxorNote.Server.{ts}' && "
+            f"ls -1t '{c['backup_root']}'/SigxorNote.Server.* | tail -n +6 | xargs -r rm -f",
             quiet=True,
         )
-        log(f"   已备份旧版本 -> {c['backup_root']}/SigNote.Server.{ts}")
+        log(f"   已备份旧版本 -> {c['backup_root']}/SigxorNote.Server.{ts}")
     remote.run(f"mv -f '{tmp_remote}' '{c['bin']}' && chown root:root '{c['bin']}'", quiet=True)
     log(f"   已上传 {local_bin}（{int(size) / 1024:.0f} KiB）-> {c['bin']}")
 
@@ -553,7 +553,7 @@ def build_config():
         "admin_url": common.cfg("ADMIN_URL", f"https://{domain}/admin/"),
         "port": int(common.cfg("APP_PORT", "5180")),
         "bind": common.cfg("APP_BIND_ADDRESS", "127.0.0.1"),
-        "bin": common.cfg("REMOTE_BIN", "/opt/signote/SigNote.Server"),
+        "bin": common.cfg("REMOTE_BIN", "/opt/signote/SigxorNote.Server"),
         "backup_root": common.cfg("REMOTE_BACKUP_DIR", "/opt/signote/backup"),
         "env": common.cfg("REMOTE_ENV_FILE", "/etc/signote/signote.env"),
         "data": data_dir,
@@ -576,7 +576,7 @@ def build_config():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="部署 / 升级 SigNote 同步服务端")
+    ap = argparse.ArgumentParser(description="部署 / 升级 SigxorNote 同步服务端")
     ap.add_argument("--skip-build", action="store_true", help="跳过本地构建（服务端 + 管理后台），使用已有产物")
     ap.add_argument("--skip-server", action="store_true", help="不更新服务端二进制")
     ap.add_argument("--skip-admin", action="store_true", help="不更新管理后台前端")

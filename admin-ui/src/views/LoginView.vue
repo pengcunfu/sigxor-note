@@ -29,7 +29,7 @@ async function onSubmit(): Promise<void> {
       <div class="login-hero-top">
         <div class="brand-mark large">S</div>
         <div class="brand-text light">
-          <strong>SigNote</strong>
+          <strong>SigxorNote</strong>
           <span>管理后台</span>
         </div>
       </div>
@@ -62,7 +62,7 @@ async function onSubmit(): Promise<void> {
         </ul>
       </div>
 
-      <div class="login-hero-foot">SigNote Server · 安全可靠的云端备份服务</div>
+      <div class="login-hero-foot">SigxorNote Server · 安全可靠的云端备份服务</div>
     </section>
 
     <section class="login-panel">
