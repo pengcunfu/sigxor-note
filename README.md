@@ -1,7 +1,7 @@
 # SigNote
 
-[![License](https://img.shields.io/github/license/pengcunfu/SigNote?color=2f81f7)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](https://github.com/pengcunfu/SigNote/releases/latest)
+[![License](https://img.shields.io/github/license/pengcunfu/sigxor-note?color=2f81f7)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4)](https://github.com/pengcunfu/sigxor-note/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Vue](https://img.shields.io/badge/Vue-3-42b883)](https://vuejs.org/)
 
@@ -139,6 +139,19 @@ ssh user@server 'sudo nginx -t && sudo systemctl reload nginx'
 Nginx 配置示例见 `deploy/nginx/signote-admin.conf`（独立域名根路径）与 `deploy/nginx/signote-admin-subpath.conf`（沿用 `https://<域名>/admin/` 子路径）；两者都会把 `/api/` 反代到 `http://127.0.0.1:5180`，后端保持纯接口、同域部署无需 CORS。若前端与接口部署在不同域名，构建前在 `admin-ui/.env.local` 设置 `VITE_API_BASE=https://<后端地址>`，并在服务端 `.env` 配置 `SIGNOTE_SERVER_CORS_ORIGINS=https://<前端地址>`。
 
 部署后浏览器访问 Nginx 配置的地址（如 `https://notes.example.com/` 或 `https://notes.example.com/admin/`），使用 `.env` 中预设的管理员账号登录（管理后台只允许管理员账号登录），即可管理多用户。注册的普通账号默认不是管理员，可在后台创建或提升；客户端在「设置 → 云端备份」中填写服务器地址、用户名与密码，登录后点击「备份当前文件夹」即可把文件夹备份到云端。对外部署时建议放在 HTTPS 反向代理之后。
+
+### 线上部署（本仓库维护的服务器）
+
+线上环境 `https://notes.sigxor.cn`（管理后台 `https://notes.sigxor.cn/admin/`）由仓库内的脚本一键部署与升级，凭据与部署配置只放在本机根目录 `.env`（已 gitignore，模板见 `.env.example`）：
+
+```bash
+python scripts/deploy.py                 # 构建自包含服务端 + admin-ui，上传、备份、重启、健康检查、维护 nginx
+python scripts/deploy.py --skip-build    # 跳过本地构建，用已有产物部署
+python scripts/deploy.py --restart-only  # 只重启服务并做健康检查
+python scripts/ssh_exec.py "systemctl status signote-server --no-pager"
+```
+
+详细步骤、备份恢复与回滚见 [docs/runbook.md](docs/runbook.md)，历史记录见 [docs/deployment-log.md](docs/deployment-log.md) 与 [docs/ops-changelog.md](docs/ops-changelog.md)。
 
 ## 开发
 

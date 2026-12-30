@@ -12,7 +12,7 @@
 - `SigNote.Tests/`：xunit，引用 Core 与 Server；路径越界、名称校验、编码、EOL、保存冲突、搜索、设置归一化、同步协议与服务端等都有测试
 - `webui/`：Vue 3 + Vite + TS + Pinia。`src/bridge/` 为 RPC 契约与传输；`src/editor/` 为编辑器内核（`milkdown.ts` 所见即所得、`source.ts` CodeMirror 6 源码模式、`controller.ts` 统一接口、`highlight.ts` 代码块高亮、`image.ts` 图片地址解析）；`src/stores/` 为 app / workspace / tabs / ui 状态；`src/components/` 为界面组件
 - `admin-ui/`：管理后台前端，独立的 Vue 3 + Vite + TS 单页应用，前后端分离；构建产物 `admin-ui/dist/` 部署到 Nginx，`deploy/nginx/` 提供根路径与 `/admin/` 子路径配置示例
-- `scripts/`：`publish` / `package-release` / `upgrade` / `bump-version` / `installer.nsi` / `verify-version` / `generate-icon.py`
+- `scripts/`：`publish` / `package-release` / `upgrade` / `bump-version` / `installer.nsi` / `verify-version` / `generate-icon.py`，以及线上部署运维脚本 `deploy.py` / `ssh_exec.py` / `deploy_common.py`
 
 ## 硬性约定
 
@@ -33,6 +33,15 @@
 12. 自动更新链路必须保持闭环：`scripts/package-release.ps1` 生成独立 exe、`.exe.sha256` 与 `latest.json`，`release.yml` 校验并上传 `latest.json`；客户端 `UpdateService` 从 `releases/latest/download/latest.json` 读取清单、校验 SHA256 后交给 `SigNote/Infrastructure/Updater.cs` 替换 exe 并看门狗回滚。`WebShellWindow` 启动成功后必须调用 `Updater.MarkReady()` 写 `.update_ok`，否则更新会被回滚。本地联调可用 `SIGNOTE_UPDATE_MANIFEST` 覆盖清单地址。
 13. AI 助手为自研 Agent，不依赖外部 `claude` 命令：配置在本地 `ai.json`（`SIGNOTE_AI_API_KEY` / `SIGNOTE_AI_BASE_URL` / `SIGNOTE_AI_MODEL` 环境变量优先），对话历史按工作区存于 `AppData/ai-chats`；模型客户端走 OpenAI 兼容 `/chat/completions`（支持流式输出与 `tool_calls`）。Agent 工具只能操作当前工作区：路径必须过 `WorkspaceFileService.ResolvePath`，写笔记走 `DocumentService.Save`（保留编码 / 换行），删除走系统回收站；新增工具时同步更新 `AiToolExecutor` 的定义与实现，并补充 `AiTests` 的越界校验测试。
 14. 管理后台前后端分离：`SigNote.Server` 只提供 `/api/*` JSON 接口，不再内嵌管理页面；管理界面在 `admin-ui/`，部署到 Nginx。`/api/admin/*` 字段改动需同步 `admin-ui/src/types.ts` 与 `SigNote.Server/Admin/AdminModels.cs` / `ServerApp.cs`。
+
+## 线上部署与运维
+
+- 线上服务器 `38.76.173.143`（`ssh fn-xiaoji-a`，密钥 `~/.ssh/fireneb_ed25519`，Ubuntu 22.04 x86_64），入口 `https://notes.sigxor.cn`，管理后台 `https://notes.sigxor.cn/admin/`（nginx 托管 `/var/www/signote/admin`，`/api/` 反代 `127.0.0.1:5180`）。
+- 服务端：systemd `signote-server.service`（运行用户 `signote`），程序 `/opt/signote/SigNote.Server`（自包含单文件，服务器无 .NET，必须 `-SelfContained` 发布），数据 `/var/lib/signote`，env `/etc/signote/signote.env`，nginx 站点配置 `/etc/nginx/sites-available/notes.sigxor.cn`（systemd 管理，`nginx -t && systemctl reload nginx`）。
+- 凭据与部署配置只放在仓库根目录 `.env`（已 gitignore，**不要提交、不要外传**），模板见 `.env.example`；部署变量为 `DEPLOY_*` / `REMOTE_*` / `PROD_*`，应用不读取。
+- 部署：`python scripts/deploy.py`（本地自包含发布 + admin-ui 构建 → 上传 → 备份旧版本 → 写入 env / unit → 重启 → 健康检查 → 备份 cron → 上传管理后台 → 维护 nginx；支持 `--skip-build` / `--skip-server` / `--skip-admin` / `--restart-only` / `--dry-run`）。
+- 远端命令：`python scripts/ssh_exec.py "..."`（支持 `--upload` / `--download`）。服务器没有 `sqlite3` 命令，数据库操作走 `python3` 的 `sqlite3` 模块。
+- 运维手册 `docs/runbook.md`（启停、日志、备份恢复、升级回滚、排障）；部署记录 `docs/deployment-log.md`；每次线上 / 部署配置变更后在 `docs/ops-changelog.md` 追加一条。
 
 ## 常用命令
 

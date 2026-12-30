@@ -97,7 +97,7 @@ SigNote.Server（ASP.NET Core Minimal API + SQLite + blobs/ 内容寻址存储�
 
 ```
 SigNote.Core/Updates/UpdateService
-  GET https://github.com/pengcunfu/SigNote/releases/latest/download/latest.json
+  GET https://github.com/pengcunfu/sigxor-note/releases/latest/download/latest.json
   → 比较版本 → 下载 SigNote-<ver>-win-x64.exe → SHA256 校验
 SigNote/Infrastructure/UpdateManager
   → 启动 SigNote.exe --updater apply --newExe ... --pid ... --to <ver>

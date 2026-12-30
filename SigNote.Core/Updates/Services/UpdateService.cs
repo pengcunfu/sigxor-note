@@ -14,7 +14,7 @@ namespace SigNote.Core.Updates.Services;
 public sealed class UpdateService
 {
     public const string DefaultManifestUrl =
-        "https://github.com/pengcunfu/SigNote/releases/latest/download/latest.json";
+        "https://github.com/pengcunfu/sigxor-note/releases/latest/download/latest.json";
 
     public const string ManifestEnvVar = "SIGNOTE_UPDATE_MANIFEST";
 

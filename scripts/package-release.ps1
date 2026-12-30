@@ -22,7 +22,7 @@ param(
 
     [string]$NsisDir = '',
 
-    [string]$Repository = 'pengcunfu/SigNote',
+    [string]$Repository = 'pengcunfu/sigxor-note',
 
     [switch]$SkipInstaller
 )

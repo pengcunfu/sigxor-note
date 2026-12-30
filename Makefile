@@ -54,7 +54,7 @@ ADMIN_URL  := http://localhost:$(ADMIN_PORT)
 # ============================================================
 .DEFAULT_GOAL := help
 
-.PHONY: help build run server test publish publish-server package bump-version verify release clean webui admin-webui admin-dev
+.PHONY: help build run server test publish publish-server package bump-version verify release clean webui admin-webui admin-dev deploy
 
 help:
 	@echo "SigNote - available commands"
@@ -73,6 +73,7 @@ help:
 	@echo "  make bump-version Bump version only (VERSION + csproj; CHANGELOG written separately)"
 	@echo "  make verify       Check VERSION / SigNote.csproj / CHANGELOG agree"
 	@echo "  make release      verify, then tag v<VER> and push (starts the CI release)"
+	@echo "  make deploy       Deploy server + admin UI to production (scripts/deploy.py, reads .env)"
 	@echo "  make clean        Remove build output"
 	@echo ""
 	@echo "  setup directory: $(RELEASE_DIR)"
@@ -154,3 +155,6 @@ clean:
 		bin obj "$(PUBLISH_DIR)" server-data \
 		SigNote-*.zip webui/dist admin-ui/dist
 	@echo "[ok] cleaned build output"
+
+deploy:
+	@python scripts/deploy.py $(ARGS)
